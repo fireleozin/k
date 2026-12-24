@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><title>Karaokê</title>
+<link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{min-height:100vh;background:#170a0e;color:#fff4e6;font:600 22px/1.3 "Trebuchet MS",sans-serif;display:flex;flex-direction:column;justify-content:center;padding:6vw}
+h1{font-size:52px;line-height:1.05;margin-bottom:20px}
+p{max-width:560px}
+</style></head><body>
+<h1>Karaokê</h1>
+<p id="recado" role="status">Procurando o karaokê...</p>
+<noscript><p>Ligue o JavaScript do navegador para entrar.</p></noscript>
+<script>
+/* Leva ao link do dia, que muda a cada abertura. ES5, por causa das TVs antigas. */
+(function () {
+  "use strict";
+  var API = "https://api.github.com/repos/fireleozin/k/contents/agora.json"; // sempre atual, mas com limite por hora
+  var COPIA = "agora.json"; // sem limite, mas pode atrasar uns minutos
+  var recado = document.getElementById("recado");
+
+  function ler(url, pronto) {
+    var x = new XMLHttpRequest();
+    x.open("GET", url + "?t=" + new Date().getTime());
+    if (url === API) { x.setRequestHeader("Accept", "application/vnd.github.raw+json"); }
+    x.timeout = 10000;
+    x.onload = function () {
+      var link = null;
+      try { link = JSON.parse(x.responseText).link; } catch (e) { /* resposta estranha: conta como sem link */ }
+      // Só vai para um link do túnel; qualquer outra coisa é ignorada.
+      pronto(x.status === 200 && /^https:\/\/[a-z0-9-]+\.trycloudflare\.com$/.test(link) ? link : null);
+    };
+    x.onerror = x.ontimeout = function () { pronto(null); };
+    x.send();
+  }
+
+  // O link antigo continua anotado depois que o karaokê fecha: a imagem mostra se ele ainda responde.
+  function responde(link, sim, nao) {
+    var i = new Image(), acabou = false;
+    function fim(f) { return function () { if (!acabou) { acabou = true; f(); } }; }
+    i.onload = fim(sim);
+    i.onerror = fim(nao);
+    setTimeout(fim(nao), 10000);
+    i.src = link + "/vivo.gif?t=" + new Date().getTime();
+  }
+
+  function entrar(link) {
+    var codigo = /codigo=(\d{6})/.exec(location.hash);
+    location.replace(link + (codigo ? "/c#codigo=" + codigo[1] : "/"));
+  }
+
+  function tentar(fontes) {
+    if (!fontes.length) {
+      recado.textContent = "O karaokê ainda não está aberto. Assim que abrir, esta página entra sozinha.";
+      setTimeout(function () { tentar([API, COPIA]); }, 45000);
+      return;
+    }
+    ler(fontes[0], function (link) {
+      function proxima() { tentar(fontes.slice(1)); }
+      if (!link) { proxima(); return; }
+      responde(link, function () { entrar(link); }, proxima);
+    });
+  }
+  tentar([API, COPIA]);
+})();
+</script></body></html>
