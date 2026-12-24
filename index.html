@@ -45,7 +45,7 @@ p{max-width:560px}
 
   function entrar(link) {
     var codigo = /codigo=(\d{6})/.exec(location.hash);
-    location.replace(link + (codigo ? "/c#codigo=" + codigo[1] : "/"));
+    location.replace(link + (codigo ? "/c#codigo=" + codigo[1] : location.hash === "#celular" ? "/c" : "/"));
   }
 
   function tentar(fontes) {
